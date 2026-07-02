@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>รายงานมาตรฐาน HDC — จังหวัดหนองบัวลำภู</title>
+<style>
+  :root {
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --grid: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #2a78d6;      /* น้ำเงิน — ซีรีส์หลัก */
+    --series-1-track: #cde2fb;/* ขั้นอ่อนของ ramp เดียวกัน (meter track) */
+    --deemph: #9ec5f4;        /* ขั้นอ่อน ใช้เป็นบริบท */
+    --good: #006300;
+    --critical: #d03b3b;
+    --warn-bg: #fff7e6;
+    --warn-border: #eda100;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-1: #1a1a19;
+      --page: #0d0d0d;
+      --text-primary: #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted: #898781;
+      --grid: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255,255,255,0.10);
+      --series-1: #3987e5;
+      --series-1-track: #184f95;
+      --deemph: #1c5cab;
+      --good: #0ca30c;
+      --critical: #d03b3b;
+      --warn-bg: #2a2410;
+      --warn-border: #c98500;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page);
+    color: var(--text-primary);
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  header.hero { padding: 40px 0 8px; }
+  .hero .kicker {
+    font-size: 13px; font-weight: 600; letter-spacing: .04em;
+    color: var(--series-1); text-transform: uppercase;
+  }
+  .hero h1 { font-size: 30px; font-weight: 700; margin: 6px 0 4px; }
+  .hero .sub { color: var(--text-secondary); font-size: 15px; }
+  .hero .sub a { color: var(--series-1); }
+
+  .notice {
+    margin: 20px 0 8px; padding: 12px 16px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: 10px;
+    font-size: 14px; color: var(--text-primary);
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .notice .ic { flex: none; font-size: 16px; line-height: 1.4; }
+
+  section { margin-top: 32px; }
+  h2 { font-size: 19px; font-weight: 700; margin-bottom: 4px; }
+  .sec-sub { color: var(--text-secondary); font-size: 14px; margin-bottom: 16px; }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+
+  /* KPI row */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .tile .label { font-size: 13px; color: var(--text-secondary); }
+  .tile .value { font-size: 30px; font-weight: 600; margin-top: 2px; }
+  .tile .delta { font-size: 13px; margin-top: 2px; color: var(--text-secondary); }
+  .tile .delta.up   { color: var(--good); }
+  .tile .delta.down { color: var(--critical); }
+
+  /* charts */
+  .chart-card { margin-top: 14px; position: relative; }
+  .chart-title { font-size: 15px; font-weight: 600; }
+  .chart-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+  svg text { font-family: inherit; }
+  .tooltip {
+    position: absolute; pointer-events: none; z-index: 5;
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 13px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.12);
+    opacity: 0; transition: opacity .1s;
+    min-width: 130px;
+  }
+  .tooltip .t-head { font-weight: 600; margin-bottom: 2px; }
+  .tooltip .t-row { display: flex; justify-content: space-between; gap: 14px; color: var(--text-secondary); }
+  .tooltip .t-row b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  /* table */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th {
+    text-align: left; font-weight: 600; color: var(--text-secondary);
+    border-bottom: 1px solid var(--baseline); padding: 8px 10px;
+  }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--grid); }
+  tr:last-child td { border-bottom: none; }
+  tr.total td { font-weight: 700; border-top: 2px solid var(--baseline); }
+  .meter {
+    display: inline-block; width: 110px; height: 8px; vertical-align: middle;
+    background: var(--series-1-track); border-radius: 4px; overflow: hidden; margin-left: 10px;
+  }
+  .meter > i { display: block; height: 100%; background: var(--series-1); border-radius: 4px; }
+
+  /* meta list */
+  .meta dl { display: grid; grid-template-columns: 190px 1fr; row-gap: 10px; column-gap: 16px; font-size: 14px; }
+  .meta dt { color: var(--text-secondary); font-weight: 600; }
+  @media (max-width: 640px) { .meta dl { grid-template-columns: 1fr; row-gap: 2px; } .meta dd { margin-bottom: 10px; } }
+
+  footer { margin-top: 48px; font-size: 13px; color: var(--text-muted); border-top: 1px solid var(--grid); padding-top: 16px; }
+  footer a { color: var(--series-1); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker">HDC · Health Data Center · กระทรวงสาธารณสุข</div>
+    <h1 id="reportName">รายงานมาตรฐาน HDC — จังหวัดหนองบัวลำภู</h1>
+    <div class="sub">
+      กลุ่มรายงานมาตรฐาน · เขตสุขภาพที่ 8 · ปีงบประมาณ <span id="fy">2569</span> ·
+      ที่มา: <a href="https://hdc.moph.go.th/nbp/public/standard-report-detail/2d85d6ec39840f8051854b028fa13073" target="_blank" rel="noopener">hdc.moph.go.th/nbp</a>
+    </div>
+  </header>
+
+  <div class="notice">
+    <span class="ic">⚠️</span>
+    <span><b>ตัวเลขทั้งหมดในหน้านี้เป็นข้อมูลตัวอย่าง (placeholder)</b> — สภาพแวดล้อมที่สร้างหน้านี้ไม่สามารถเข้าถึง hdc.moph.go.th ได้
+    ให้แก้ไขค่าในตัวแปร <code>DATA</code> ที่ต้นสคริปต์ท้ายไฟล์นี้ เป็นข้อมูลจริงจากหน้ารายงาน HDC แล้วกราฟ ตาราง และตัวชี้วัดทุกส่วนจะอัปเดตให้อัตโนมัติ</span>
+  </div>
+
+  <!-- KPI -->
+  <section>
+    <h2>ภาพรวมจังหวัด</h2>
+    <div class="sec-sub">สรุปผลการดำเนินงานสะสม ปีงบประมาณปัจจุบัน</div>
+    <div class="kpis">
+      <div class="card tile">
+        <div class="label">เป้าหมาย (B)</div>
+        <div class="value" id="kpiTarget">—</div>
+        <div class="delta">ประชากรกลุ่มเป้าหมายทั้งจังหวัด</div>
+      </div>
+      <div class="card tile">
+        <div class="label">ผลงาน (A)</div>
+        <div class="value" id="kpiResult">—</div>
+        <div class="delta">จำนวนที่ดำเนินการแล้วสะสม</div>
+      </div>
+      <div class="card tile">
+        <div class="label">ร้อยละความครอบคลุม</div>
+        <div class="value" id="kpiPct">—</div>
+        <div class="delta" id="kpiPctDelta">เทียบเกณฑ์เป้าหมาย</div>
+      </div>
+      <div class="card tile">
+        <div class="label">หน่วยบริการที่ส่งข้อมูล</div>
+        <div class="value" id="kpiUnits">—</div>
+        <div class="delta">จากทั้งหมด <span id="kpiUnitsTotal">—</span> แห่ง</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bar chart by district -->
+  <section>
+    <h2>ผลงานรายอำเภอ</h2>
+    <div class="sec-sub">ร้อยละความครอบคลุม จำแนกรายอำเภอ เทียบเส้นเกณฑ์เป้าหมาย</div>
+    <div class="card chart-card">
+      <div class="chart-title">ร้อยละความครอบคลุม รายอำเภอ</div>
+      <div class="chart-sub">จังหวัดหนองบัวลำภู · ปีงบประมาณ <span class="fyRef">2569</span> สะสม</div>
+      <div id="barChart"></div>
+      <div class="tooltip" id="barTip"></div>
+    </div>
+  </section>
+
+  <!-- Trend line -->
+  <section>
+    <h2>แนวโน้มรายไตรมาส</h2>
+    <div class="sec-sub">ความครอบคลุมสะสมของจังหวัด เทียบย้อนหลัง 3 ปีงบประมาณ</div>
+    <div class="card chart-card">
+      <div class="chart-title">ร้อยละความครอบคลุมสะสม รายไตรมาส</div>
+      <div class="chart-sub">ปีงบประมาณปัจจุบันเน้นสีหลัก · ปีก่อนหน้าแสดงเป็นบริบท</div>
+      <div id="lineChart"></div>
+      <div class="tooltip" id="lineTip"></div>
+    </div>
+  </section>
+
+  <!-- Table -->
+  <section>
+    <h2>ตารางข้อมูลรายอำเภอ</h2>
+    <div class="sec-sub">ข้อมูลชุดเดียวกับกราฟ สำหรับอ่านค่าละเอียดและคัดลอกต่อ</div>
+    <div class="card">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>อำเภอ</th>
+            <th class="num">เป้าหมาย (B)</th>
+            <th class="num">ผลงาน (A)</th>
+            <th class="num">ร้อยละ</th>
+            <th>ความครอบคลุม</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Report metadata -->
+  <section>
+    <h2>รายละเอียดรายงาน</h2>
+    <div class="sec-sub">โครงสร้างมาตรฐานของหน้า “รายละเอียดรายงาน” ในระบบ HDC — เติมข้อความจริงจากหน้าเว็บ</div>
+    <div class="card meta">
+      <dl>
+        <dt>ชื่อรายงาน</dt><dd id="metaName">(เติมชื่อรายงานจริงจากหน้า HDC)</dd>
+        <dt>วัตถุประสงค์ / คำนิยาม</dt><dd>(เติมคำนิยามตัวชี้วัด กลุ่มเป้าหมาย และเงื่อนไขการนับจากหน้า HDC)</dd>
+        <dt>สูตรคำนวณ</dt><dd>ร้อยละ = (A ÷ B) × 100 โดย A = ผลงาน, B = เป้าหมาย</dd>
+        <dt>แหล่งข้อมูล</dt><dd>ฐานข้อมูล 43 แฟ้ม ที่หน่วยบริการส่งเข้าระบบ HDC จังหวัดหนองบัวลำภู</dd>
+        <dt>รอบการประมวลผล</dt><dd>ประมวลผลรายวัน/รายสัปดาห์ ตามรอบของสำนักงานสาธารณสุขจังหวัด</dd>
+        <dt>หน่วยงานรับผิดชอบ</dt><dd>สำนักงานสาธารณสุขจังหวัดหนองบัวลำภู · ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร สป.สธ.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <footer>
+    จัดทำเป็นสื่อนำเสนอจากโครงสร้างรายงานมาตรฐาน HDC ·
+    ต้นทาง: <a href="https://hdc.moph.go.th/nbp/public/standard-report-detail/2d85d6ec39840f8051854b028fa13073" target="_blank" rel="noopener">standard-report-detail/2d85d6ec…</a> ·
+    ตัวเลขเป็นข้อมูลตัวอย่างจนกว่าจะแทนที่ด้วยข้อมูลจริง
+  </footer>
+</div>
+
+<script>
+/* =====================================================================
+   DATA — แก้ตรงนี้เป็นข้อมูลจริงจากหน้า HDC แล้วทุกส่วนอัปเดตอัตโนมัติ
+   ===================================================================== */
+const DATA = {
+  fiscalYear: 2569,
+  reportName: "รายงานมาตรฐาน HDC — จังหวัดหนองบัวลำภู",
+  targetPct: 80,            // เกณฑ์เป้าหมาย (%)
+  unitsReported: 89,        // หน่วยบริการที่ส่งข้อมูล (ตัวอย่าง)
+  unitsTotal: 92,
+  districts: [              // ข้อมูลรายอำเภอ (ตัวอย่าง)
+    { name: "เมืองหนองบัวลำภู", target: 24500, result: 20870 },
+    { name: "นากลาง",           target: 13200, result: 11220 },
+    { name: "โนนสัง",           target:  9800, result:  7350 },
+    { name: "ศรีบุญเรือง",      target: 15600, result: 13416 },
+    { name: "สุวรรณคูหา",       target:  8900, result:  6675 },
+    { name: "นาวัง",            target:  5400, result:  4590 },
+  ],
+  // ความครอบคลุมสะสม (%) รายไตรมาส ของ 3 ปีงบประมาณ (ตัวอย่าง)
+  trend: {
+    quarters: ["Q1", "Q2", "Q3", "Q4"],
+    years: [
+      { label: "ปีงบ 2567", values: [18, 39, 58, 74] },
+      { label: "ปีงบ 2568", values: [21, 43, 63, 79] },
+      { label: "ปีงบ 2569", values: [24, 47, 68, null] },  // ปีปัจจุบัน ยังไม่จบปี
+    ],
+  },
+};
+/* ===================================================================== */
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = n => n.toLocaleString("th-TH");
+const pct = (a, b) => b ? (a / b * 100) : 0;
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+/* ---------- KPI ---------- */
+(function () {
+  const B = DATA.districts.reduce((s, d) => s + d.target, 0);
+  const A = DATA.districts.reduce((s, d) => s + d.result, 0);
+  const p = pct(A, B);
+  document.getElementById("kpiTarget").textContent = fmt(B);
+  document.getElementById("kpiResult").textContent = fmt(A);
+  document.getElementById("kpiPct").textContent = p.toFixed(1) + "%";
+  const d = document.getElementById("kpiPctDelta");
+  const diff = p - DATA.targetPct;
+  d.textContent = (diff >= 0 ? "▲ สูงกว่าเกณฑ์ " : "▼ ต่ำกว่าเกณฑ์ ") + Math.abs(diff).toFixed(1) + " จุด (เกณฑ์ " + DATA.targetPct + "%)";
+  d.className = "delta " + (diff >= 0 ? "up" : "down");
+  document.getElementById("kpiUnits").textContent = fmt(DATA.unitsReported);
+  document.getElementById("kpiUnitsTotal").textContent = fmt(DATA.unitsTotal);
+  document.getElementById("fy").textContent = DATA.fiscalYear;
+  document.querySelectorAll(".fyRef").forEach(x => x.textContent = DATA.fiscalYear);
+  document.getElementById("reportName").textContent = DATA.reportName;
+  document.getElementById("metaName").textContent = DATA.reportName + " (แก้เป็นชื่อจริงจากหน้า HDC)";
+  document.title = DATA.reportName;
+})();
+
+/* ---------- Bar chart: ร้อยละรายอำเภอ ---------- */
+(function () {
+  const holder = document.getElementById("barChart");
+  const tip = document.getElementById("barTip");
+  const W = 940, H = 300, m = { t: 16, r: 130, b: 30, l: 44 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img",
+    "aria-label": "กราฟแท่งร้อยละความครอบคลุมรายอำเภอ" });
+
+  const rows = DATA.districts.map(d => ({ ...d, pct: pct(d.result, d.target) }));
+  const yMax = 100;
+  const y = v => m.t + ih - (v / yMax) * ih;
+  const band = iw / rows.length;
+  const barW = Math.min(24, band * 0.5);
+
+  // gridlines + y ticks
+  for (let v = 0; v <= 100; v += 25) {
+    svg.appendChild(el("line", { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v),
+      stroke: css("--grid"), "stroke-width": 1 }));
+    const t = el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end",
+      "font-size": 11, fill: css("--text-muted") });
+    t.textContent = v;
+    svg.appendChild(t);
+  }
+
+  // target line + direct label
+  const ty = y(DATA.targetPct);
+  svg.appendChild(el("line", { x1: m.l, x2: m.l + iw, y1: ty, y2: ty,
+    stroke: css("--text-muted"), "stroke-width": 1.5 }));
+  const tl = el("text", { x: m.l + iw + 8, y: ty + 4, "text-anchor": "start",
+    "font-size": 11.5, "font-weight": 600, fill: css("--text-secondary") });
+  tl.textContent = "เกณฑ์เป้าหมาย " + DATA.targetPct + "%";
+  svg.appendChild(tl);
+
+  rows.forEach((d, i) => {
+    const cx = m.l + band * i + band / 2;
+    const by = y(d.pct), bh = m.t + ih - by;
+    // rounded top, square baseline
+    const r = Math.min(4, bh);
+    const path = `M ${cx - barW/2} ${m.t + ih}
+      L ${cx - barW/2} ${by + r} Q ${cx - barW/2} ${by} ${cx - barW/2 + r} ${by}
+      L ${cx + barW/2 - r} ${by} Q ${cx + barW/2} ${by} ${cx + barW/2} ${by + r}
+      L ${cx + barW/2} ${m.t + ih} Z`;
+    const bar = el("path", { d: path, fill: css("--series-1") });
+    svg.appendChild(bar);
+
+    // value on the cap
+    const vt = el("text", { x: cx, y: by - 6, "text-anchor": "middle",
+      "font-size": 12, "font-weight": 600, fill: css("--text-primary") });
+    vt.textContent = d.pct.toFixed(1);
+    svg.appendChild(vt);
+
+    // x label
+    const xt = el("text", { x: cx, y: m.t + ih + 18, "text-anchor": "middle",
+      "font-size": 12, fill: css("--text-secondary") });
+    xt.textContent = d.name;
+    svg.appendChild(xt);
+
+    // hover hit target (full band)
+    const hit = el("rect", { x: m.l + band * i, y: m.t, width: band, height: ih, fill: "transparent" });
+    hit.addEventListener("mousemove", ev => {
+      tip.innerHTML = `<div class="t-head">อำเภอ${d.name}</div>
+        <div class="t-row"><span>เป้าหมาย</span><b>${fmt(d.target)}</b></div>
+        <div class="t-row"><span>ผลงาน</span><b>${fmt(d.result)}</b></div>
+        <div class="t-row"><span>ร้อยละ</span><b>${d.pct.toFixed(1)}%</b></div>`;
+      tip.style.opacity = 1;
+      const rct = holder.parentElement.getBoundingClientRect();
+      tip.style.left = Math.min(ev.clientX - rct.left + 14, rct.width - 170) + "px";
+      tip.style.top = (ev.clientY - rct.top - 10) + "px";
+      bar.setAttribute("fill", css("--deemph"));
+    });
+    hit.addEventListener("mouseleave", () => {
+      tip.style.opacity = 0;
+      bar.setAttribute("fill", css("--series-1"));
+    });
+    svg.appendChild(hit);
+  });
+
+  // baseline
+  svg.appendChild(el("line", { x1: m.l, x2: m.l + iw, y1: m.t + ih, y2: m.t + ih,
+    stroke: css("--baseline"), "stroke-width": 1 }));
+  holder.appendChild(svg);
+})();
+
+/* ---------- Line chart: แนวโน้มรายไตรมาส (emphasis: ปีปัจจุบันเด่น) ---------- */
+(function () {
+  const holder = document.getElementById("lineChart");
+  const tip = document.getElementById("lineTip");
+  const W = 940, H = 300, m = { t: 16, r: 110, b: 30, l: 44 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img",
+    "aria-label": "กราฟเส้นแนวโน้มความครอบคลุมสะสมรายไตรมาส" });
+
+  const Q = DATA.trend.quarters;
+  const x = i => m.l + (iw / (Q.length - 1)) * i;
+  const y = v => m.t + ih - (v / 100) * ih;
+
+  for (let v = 0; v <= 100; v += 25) {
+    svg.appendChild(el("line", { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v),
+      stroke: css("--grid"), "stroke-width": 1 }));
+    const t = el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end",
+      "font-size": 11, fill: css("--text-muted") });
+    t.textContent = v;
+    svg.appendChild(t);
+  }
+  Q.forEach((q, i) => {
+    const t = el("text", { x: x(i), y: m.t + ih + 18, "text-anchor": "middle",
+      "font-size": 12, fill: css("--text-secondary") });
+    t.textContent = q;
+    svg.appendChild(t);
+  });
+
+  const years = DATA.trend.years;
+  const last = years.length - 1;
+  years.forEach((yr, yi) => {
+    const color = yi === last ? css("--series-1") : css("--deemph");
+    const pts = yr.values.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean);
+    const dPath = pts.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
+    svg.appendChild(el("path", { d: dPath, fill: "none", stroke: color,
+      "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    // end marker + direct label (สีข้อความเป็น text token, จุดสีถือ identity)
+    const end = pts[pts.length - 1];
+    svg.appendChild(el("circle", { cx: end[0], cy: end[1], r: 4.5, fill: color,
+      stroke: css("--surface-1"), "stroke-width": 2 }));
+    const lt = el("text", { x: end[0] + 10, y: end[1] + 4, "font-size": 12,
+      "font-weight": yi === last ? 700 : 400,
+      fill: yi === last ? css("--text-primary") : css("--text-secondary") });
+    lt.textContent = yr.label;
+    svg.appendChild(lt);
+  });
+
+  // crosshair + tooltip
+  const cross = el("line", { y1: m.t, y2: m.t + ih, stroke: css("--baseline"),
+    "stroke-width": 1, opacity: 0 });
+  svg.appendChild(cross);
+  const hit = el("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" });
+  hit.addEventListener("mousemove", ev => {
+    const rct = svg.getBoundingClientRect();
+    const px = (ev.clientX - rct.left) * (W / rct.width);
+    const i = Math.max(0, Math.min(Q.length - 1, Math.round((px - m.l) / (iw / (Q.length - 1)))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i));
+    cross.setAttribute("opacity", 1);
+    tip.innerHTML = `<div class="t-head">ไตรมาส ${Q[i]}</div>` +
+      years.map(yr => `<div class="t-row"><span>${yr.label}</span><b>${yr.values[i] == null ? "—" : yr.values[i] + "%"}</b></div>`).join("");
+    tip.style.opacity = 1;
+    const hrct = holder.parentElement.getBoundingClientRect();
+    tip.style.left = Math.min(ev.clientX - hrct.left + 14, hrct.width - 170) + "px";
+    tip.style.top = (ev.clientY - hrct.top - 10) + "px";
+  });
+  hit.addEventListener("mouseleave", () => { tip.style.opacity = 0; cross.setAttribute("opacity", 0); });
+  svg.appendChild(hit);
+
+  svg.appendChild(el("line", { x1: m.l, x2: m.l + iw, y1: m.t + ih, y2: m.t + ih,
+    stroke: css("--baseline"), "stroke-width": 1 }));
+  holder.appendChild(svg);
+})();
+
+/* ---------- Table ---------- */
+(function () {
+  const tb = document.querySelector("#dataTable tbody");
+  let B = 0, A = 0;
+  DATA.districts.forEach(d => {
+    B += d.target; A += d.result;
+    const p = pct(d.result, d.target);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${d.name}</td>
+      <td class="num">${fmt(d.target)}</td>
+      <td class="num">${fmt(d.result)}</td>
+      <td class="num">${p.toFixed(1)}</td>
+      <td><span class="meter"><i style="width:${Math.min(100, p)}%"></i></span></td>`;
+    tb.appendChild(tr);
+  });
+  const p = pct(A, B);
+  const tr = document.createElement("tr");
+  tr.className = "total";
+  tr.innerHTML = `<td>รวมทั้งจังหวัด</td>
+    <td class="num">${fmt(B)}</td>
+    <td class="num">${fmt(A)}</td>
+    <td class="num">${p.toFixed(1)}</td>
+    <td><span class="meter"><i style="width:${Math.min(100, p)}%"></i></span></td>`;
+  tb.appendChild(tr);
+})();
+</script>
+</body>
+</html>
